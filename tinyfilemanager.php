@@ -491,9 +491,9 @@ defined('FM_USE_MERMAID') || define('FM_USE_MERMAID', $use_mermaid);
 // Kept as a JavaScript object literal so it can be handed to DOMPurify.sanitize() as-is.
 // This does not block Mermaid: Mermaid runs after sanitization, and its own SVG output never
 // goes through DOMPurify.
-defined('FM_MARKDOWN_SANITIZE_CONFIG') || define('FM_MARKDOWN_SANITIZE_CONFIG', "{ALLOWED_TAGS:['a','abbr','b','blockquote','br','caption','code','col','colgroup','dd','del','details','dfn','div','dl','dt','em','figcaption','figure','h1','h2','h3','h4','h5','h6','hr','i','img','ins','kbd','li','mark','ol','p','pre','q','rp','rt','ruby','s','samp','section','small','span','strong','sub','summary','sup','table','tbody','td','tfoot','th','thead','tr','ul','var','wbr'],"
-    . "ALLOWED_ATTR:['href','src','alt','title','class','id','colspan','rowspan','start','reversed','width','height'],"
-    . "FORBID_TAGS:['shadow','marquee','audio','video','canvas','source','track','picture','portal','math','svg','iframe','object','embed','applet','form','input','button','select','option','optgroup','textarea','datalist','label','fieldset','legend','dialog','slot','base','link','meta','style','script','noscript','template','frame','frameset','noembed','noframes','xml'],"
+defined('FM_MARKDOWN_SANITIZE_CONFIG') || define('FM_MARKDOWN_SANITIZE_CONFIG', "{ALLOWED_TAGS:['a','abbr','b','blockquote','br','caption','code','col','colgroup','dd','del','details','dfn','div','dl','dt','em','figcaption','figure','h1','h2','h3','h4','h5','h6','hr','i','img','input','ins','kbd','li','mark','ol','p','pre','q','rp','rt','ruby','s','samp','section','small','span','strong','sub','summary','sup','table','tbody','td','tfoot','th','thead','tr','ul','var','wbr'],"
+    . "ALLOWED_ATTR:['href','src','alt','title','class','id','colspan','rowspan','start','reversed','width','height','align','type','disabled','checked'],"
+    . "FORBID_TAGS:['shadow','marquee','audio','video','canvas','source','track','picture','portal','math','svg','iframe','object','embed','applet','form','button','select','option','optgroup','textarea','datalist','label','fieldset','legend','dialog','slot','base','link','meta','style','script','noscript','template','frame','frameset','noembed','noframes','xml'],"
     . "FORBID_ATTR:['style','srcset','formaction','formenctype','ping','target','contenteditable','spellcheck','translate','popover','popoverhintfor','interestfor','longdesc','usemap','border','hspace','vspace','background','dynsrc','lowsrc'],"
     . "ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,ALLOW_UNKNOWN_PROTOCOLS:false,WHOLE_DOCUMENT:false}");
 defined('FM_ICONV_INPUT_ENC') || define('FM_ICONV_INPUT_ENC', $iconv_input_encoding);
@@ -1969,30 +1969,32 @@ if (isset($_GET['view'])) {
                         echo '<script>' . 'mermaid.initialize({startOnLoad:false});' . '</script>';
                         // registered with a nowdoc: a double-quoted heredoc would let PHP
                         // interpolate the JavaScript template literal below
-                        echo <<<'HTML'
-                        <script>
-                            marked.use({
-                                renderer: {
-                                    code: function ({text: code, lang}) {
-                                        if (lang != 'mermaid') return false;
-                                        // escaped, so it stays inert text until DOMPurify has run;
-                                        // mermaid.run() then reads it back with textContent
-                                        return '<pre class="mermaid">' + code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>';
-                                    }
-                                }
-                            });
-                        </script>
-                        HTML;
+                        echo '<script>marked.use({renderer: {code: function ({text: code, lang}) {if (lang != "mermaid") return false;return `<pre class="mermaid">${code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;}}});</script>';
                     }
                     echo '<div id="markdown-content" hidden><script type="application/json">' . fm_json_for_js_script($content) . '</script></div>';
                     echo '<script>';
                     echo 'var el = document.getElementById("markdown-content");';
                     echo 'var src = JSON.parse(el.querySelector("script").textContent) || "";';
+                    echo 'var md_rendered = false;';
+                    echo 'if (typeof DOMPurify !== "undefined" || typeof marked !== "undefined") {';
+                    echo 'try {';
+                    // Add a hook to allow input/checked/disabled
+                    echo 'DOMPurify.addHook("uponSanitizeElement", (node, data) => {if (data.tagName === "input") {const type = node.getAttribute("type");if (!type || type.toLowerCase() !== "checkbox") {node.parentNode?.removeChild(node);}}});';
                     echo 'el.innerHTML = DOMPurify.sanitize(marked.parse(src), ' . FM_MARKDOWN_SANITIZE_CONFIG . ');';
                     echo 'el.hidden = false;';
+                    echo 'md_rendered = true;';
+                    echo '} catch (e) {}';
                     if ($has_mermaid):
+                        echo 'if (typeof mermaid !== "undefined") {';
                         echo 'mermaid.run({querySelector: ".mermaid", suppressErrors: true, suppressErrorRendering: true});';
+                        echo '}';
                     endif;
+                    echo '}';
+                    // Fall back to a pre-based rendering if the libraries are not available or failed to render.
+                    echo 'if (!md_rendered) {';
+                    echo 'el.innerHTML = `<pre>${src.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;';
+                    echo 'el.hidden = false;';
+                    echo '}';
                     echo '</script>';
                     echo '<noscript><pre>' . fm_enc($content) . '</pre></noscript>';
                 } elseif ($is_text) {
