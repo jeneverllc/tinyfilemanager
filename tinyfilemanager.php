@@ -1966,8 +1966,8 @@ if (isset($_GET['view'])) {
                     $has_mermaid = FM_USE_MERMAID && preg_match('/^[ ]{0,3}(?:`{3,}|~{3,})[ \t]*mermaid\b/m', $content) === 1;
                     if ($has_mermaid) {
                         print_external('js-mermaid');
-                        echo '<script>' . 'mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme: ' . (FM_THEME === 'dark' ? '"dark"' : '"default"') . '});' . '</script>';
-                        echo '<script>marked.use({renderer: {code: function ({text: code, lang}) {if (lang != "mermaid") return false;return `<pre class="mermaid">${code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;}}});</script>';
+                        echo '<script>if (typeof mermaid !== "undefined") {mermaid.initialize({startOnLoad:false,securityLevel:"strict",suppressErrorRendering:true,theme: ' . (FM_THEME === 'dark' ? '"dark"' : '"default"') . '});}</script>';
+                        echo '<script>if (typeof marked !== "undefined") {marked.use({renderer: {code: function ({text: code, lang}) {if (lang != "mermaid") return false;return `<pre class="mermaid">${code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;}}});}</script>';
                     }
                     echo '<div id="markdown-content" hidden><script type="application/json">' . fm_json_for_js_script($content) . '</script></div>';
                     echo '<script>';
@@ -1984,7 +1984,7 @@ if (isset($_GET['view'])) {
                     echo '} catch (e) {}';
                     if ($has_mermaid):
                         echo 'if (typeof mermaid !== "undefined") {';
-                        echo 'mermaid.run({querySelector: ".mermaid", suppressErrors: true, suppressErrorRendering: true});';
+                        echo 'mermaid.run({querySelector: ".mermaid", suppressErrors: true});';
                         echo '}';
                     endif;
                     echo '}';
@@ -3075,6 +3075,7 @@ function fm_get_file_icon_class($path)
         case 'twig':
         case 'tpl':
         case 'md':
+        case 'markdown':
         case 'gitignore':
         case 'c':
         case 'cpp':
