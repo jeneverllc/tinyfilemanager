@@ -191,9 +191,9 @@ $external = array(
     'js-jquery' => '<script src="https://code.jquery.com/jquery-3.6.1.min.js" integrity="sha256-o88AwQnZB+VDvE9tvIXrMQaPlFFSUTR+nldQm1LuPXQ=" crossorigin="anonymous"></script>',
     'js-jquery-datatables' => '<script src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js" crossorigin="anonymous" defer></script>',
     'js-highlightjs' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>',
-    'js-marked' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.11/lib/marked.umd.min.js" integrity="sha512-spWXz/aNScpDSOz0auQxbzVBx6LmlxjgH7zilyCenKLGEyBje0iSJiLGsdPlrfNqFitWXRDdAXo1Bi7bonkZ6A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>',
-    'js-mermaid' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.15.0/mermaid.min.js" integrity="sha512-HH52omhHpZF6RfVnGiQwYgYm4H/ya2xsZYLl5xJ4+tLfX+rN4+8zF7V/H/KLeicPrKZYi1g6iBmVkk2AhXTGlg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>',
-    'js-dompurify' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.18/purify.min.js" integrity="sha512-rdR9GuV0xLpA0LBDRiu2Ei3wOgPbvzJIc7elYsvuRj9T/vdhXfJr9mcC8xoyuXoDHyZuisD9CJ6QhdBm48HENg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>',
+    'js-marked' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/18.4.2/lib/marked.umd.min.js" integrity="sha512-Txs+aXt42Lq0Iw3rn4yovXTV1nco9hTpwf848gBPVpvjbVTqB8H9Po65BkJEiul4zVvBS8B43QRtixrtgKkyYw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>',
+    'js-mermaid' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/13.0.0/mermaid.min.js" integrity="sha512-1CXjhZlK8c2kR3ygJyS7kRfsph7/QS4sHFmGRAFgC0KF9PlGjwnp8XXU3EfsIKeomLdmU2hfrZ9fwMsOIMfhSw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>',
+    'js-dompurify' => '<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js" integrity="sha512-Gax0tQQhImGYpKEOVM84Ih7gAPk3ifSw5tI+89dITqqpE0/a8j890GlATmDT/RhsNjkwmtb/zm69uxDUF2RfTg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>',
     'pre-jsdelivr' => '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/><link rel="dns-prefetch" href="https://cdn.jsdelivr.net"/>',
     'pre-cloudflare' => '<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin/><link rel="dns-prefetch" href="https://cdnjs.cloudflare.com"/>'
 );
@@ -1966,9 +1966,7 @@ if (isset($_GET['view'])) {
                     $has_mermaid = FM_USE_MERMAID && preg_match('/^[ ]{0,3}(?:`{3,}|~{3,})[ \t]*mermaid\b/m', $content) === 1;
                     if ($has_mermaid) {
                         print_external('js-mermaid');
-                        echo '<script>' . 'mermaid.initialize({startOnLoad:false});' . '</script>';
-                        // registered with a nowdoc: a double-quoted heredoc would let PHP
-                        // interpolate the JavaScript template literal below
+                        echo '<script>' . 'mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme: ' . (FM_THEME === 'dark' ? '"dark"' : '"default"') . '});' . '</script>';
                         echo '<script>marked.use({renderer: {code: function ({text: code, lang}) {if (lang != "mermaid") return false;return `<pre class="mermaid">${code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;}}});</script>';
                     }
                     echo '<div id="markdown-content" hidden><script type="application/json">' . fm_json_for_js_script($content) . '</script></div>';
@@ -1976,7 +1974,7 @@ if (isset($_GET['view'])) {
                     echo 'var el = document.getElementById("markdown-content");';
                     echo 'var src = JSON.parse(el.querySelector("script").textContent) || "";';
                     echo 'var md_rendered = false;';
-                    echo 'if (typeof DOMPurify !== "undefined" || typeof marked !== "undefined") {';
+                    echo 'if (typeof DOMPurify !== "undefined" && typeof marked !== "undefined") {';
                     echo 'try {';
                     // Add a hook to allow input/checked/disabled
                     echo 'DOMPurify.addHook("uponSanitizeElement", (node, data) => {if (data.tagName === "input") {const type = node.getAttribute("type");if (!type || type.toLowerCase() !== "checkbox") {node.parentNode?.removeChild(node);}}});';
